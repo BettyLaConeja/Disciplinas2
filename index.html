@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memorama Filosófico</title>
+
+<style>
+    body{
+        margin:0;
+        padding:20px;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg,#0f172a,#1e293b,#111827);
+        color:white;
+        text-align:center;
+    }
+
+    h1{
+        margin-bottom:10px;
+        font-size:2.2rem;
+    }
+
+    p{
+        opacity:0.8;
+    }
+
+    .tablero{
+        display:grid;
+        grid-template-columns: repeat(auto-fit,minmax(130px,1fr));
+        gap:15px;
+        max-width:1100px;
+        margin:30px auto;
+    }
+
+    .card{
+        height:160px;
+        perspective:1000px;
+        cursor:pointer;
+    }
+
+    .inner{
+        position:relative;
+        width:100%;
+        height:100%;
+        transition:transform 0.6s;
+        transform-style:preserve-3d;
+    }
+
+    .card.flip .inner{
+        transform:rotateY(180deg);
+    }
+
+    .face{
+        position:absolute;
+        width:100%;
+        height:100%;
+        backface-visibility:hidden;
+        border-radius:15px;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        padding:10px;
+        box-sizing:border-box;
+        font-size:0.95rem;
+        font-weight:bold;
+        box-shadow:0 4px 10px rgba(0,0,0,0.4);
+    }
+
+    .front{
+        background:#334155;
+        font-size:2rem;
+    }
+
+    .back{
+        background:#e2e8f0;
+        color:#111827;
+        transform:rotateY(180deg);
+        overflow:auto;
+    }
+
+    .matched .back{
+        background:#86efac;
+    }
+
+    #mensaje{
+        margin-top:20px;
+        font-size:1.3rem;
+        color:#facc15;
+    }
+
+    button{
+        padding:12px 20px;
+        border:none;
+        border-radius:10px;
+        background:#22c55e;
+        color:white;
+        font-size:1rem;
+        cursor:pointer;
+        margin-top:10px;
+    }
+
+    button:hover{
+        background:#16a34a;
+    }
+</style>
+</head>
+<body>
+
+<h1>🧠 Memorama Filosófico</h1>
+
+<p>Encuentra las tríadas correctas: disciplina, concepto y pregunta principal.</p>
+
+<button onclick="reiniciarJuego()">🔄 Reiniciar</button>
+
+<div class="tablero" id="tablero"></div>
+
+<div id="mensaje"></div>
+
+<script>
+
+const grupos = [
+
+{
+disciplina:"METAFÍSICA",
+concepto:"Busca lo esencial, el ser y los primeros principios.",
+pregunta:"¿Qué es lo verdaderamente real?"
+},
+
+{
+disciplina:"GNOSEOLOGÍA",
+concepto:"Teoría del conocimiento y del modo de conocer.",
+pregunta:"¿Cómo conocemos la realidad?"
+},
+
+{
+disciplina:"ANTROPOLOGÍA",
+concepto:"Estudio filosófico del ser humano.",
+pregunta:"¿Qué es el ser humano?"
+},
+
+{
+disciplina:"PSICOLOGÍA",
+concepto:"Estudio del alma o de la mente.",
+pregunta:"¿Cómo funciona nuestra mente?"
+},
+
+{
+disciplina:"EPISTEMOLOGÍA",
+concepto:"Teoría de la verdad y del conocimiento válido.",
+pregunta:"¿Qué es la verdad?"
+},
+
+{
+disciplina:"ÉTICA",
+concepto:"Reflexiona sobre el bien y el mal.",
+pregunta:"¿Qué acciones son buenas o malas?"
+},
+
+{
+disciplina:"ESTÉTICA",
+concepto:"Estudio de la belleza y la sensibilidad.",
+pregunta:"¿Qué es lo bello?"
+},
+
+{
+disciplina:"LÓGICA",
+concepto:"Estudia el razonamiento válido.",
+pregunta:"¿Cómo argumentar correctamente?"
+}
+
+];
+
+let tarjetas = [];
+let seleccionadas = [];
+let bloqueado = false;
+let puntos = 0;
+
+function crearTarjetas(){
+
+    tarjetas = [];
+
+    grupos.forEach((grupo,id)=>{
+
+        tarjetas.push({
+            texto:grupo.disciplina,
+            grupo:id
+        });
+
+        tarjetas.push({
+            texto:grupo.concepto,
+            grupo:id
+        });
+
+        tarjetas.push({
+            texto:grupo.pregunta,
+            grupo:id
+        });
+
+    });
+
+    tarjetas.sort(()=>Math.random()-0.5);
+}
+
+function mostrarTablero(){
+
+    const tablero = document.getElementById("tablero");
+    tablero.innerHTML = "";
+
+    tarjetas.forEach((tarjeta,index)=>{
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.grupo = tarjeta.grupo;
+        card.dataset.index = index;
+
+        card.innerHTML = `
+        <div class="inner">
+            <div class="face front">❓</div>
+            <div class="face back">${tarjeta.texto}</div>
+        </div>
+        `;
+
+        card.addEventListener("click",()=>seleccionar(card));
+
+        tablero.appendChild(card);
+    });
+
+}
+
+function seleccionar(card){
+
+    if(
+        bloqueado ||
+        card.classList.contains("flip") ||
+        card.classList.contains("matched")
+    ) return;
+
+    card.classList.add("flip");
+    seleccionadas.push(card);
+
+    if(seleccionadas.length === 3){
+
+        bloqueado = true;
+
+        const grupo1 = seleccionadas[0].dataset.grupo;
+        const grupo2 = seleccionadas[1].dataset.grupo;
+        const grupo3 = seleccionadas[2].dataset.grupo;
+
+        if(grupo1 === grupo2 && grupo2 === grupo3){
+
+            seleccionadas.forEach(c=>{
+                c.classList.add("matched");
+            });
+
+            puntos++;
+
+            document.getElementById("mensaje").innerHTML =
+            "✨ ¡Correcto!";
+
+            seleccionadas = [];
+            bloqueado = false;
+
+            if(puntos === grupos.length){
+
+                document.getElementById("mensaje").innerHTML =
+                "🏆 ¡Completaste todo el memorama filosófico!";
+            }
+
+        }else{
+
+            document.getElementById("mensaje").innerHTML =
+            "❌ No coinciden";
+
+            setTimeout(()=>{
+
+                seleccionadas.forEach(c=>{
+                    c.classList.remove("flip");
+                });
+
+                seleccionadas = [];
+                bloqueado = false;
+
+            },1500);
+        }
+    }
+}
+
+function reiniciarJuego(){
+
+    puntos = 0;
+    seleccionadas = [];
+    bloqueado = false;
+
+    document.getElementById("mensaje").innerHTML = "";
+
+    crearTarjetas();
+    mostrarTablero();
+}
+
+reiniciarJuego();
+
+</script>
+
+</body>
+</html>
